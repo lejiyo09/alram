@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "MOMENT 알람 도우미",
+  "short_name": "MOMENT",
+  "version": "1.1.0",
+  "description": "MOMENT 앱을 닫아도 알람·타이머가 울리도록 예약하고, 알람 대기 중 크롬북이 잠들지 않게 합니다.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsKECWIC6IlgJ9xcBSBMevjnkAb8jVPMgeDnT9Y28XoB07FMJYqw3Uxy0LiNCZne+dXgm+TdTucSJ09qcc5521lI6DXeaOTx/cPFPc/u5aUSiDGQ0HnXM1TSei72rNDNxZ7HjShy3phrymU1lzq2L3Zv1tlu7PEpkfbUbdhsLsfVLqSA5mcrbO5JGuetyh3vcddH8yBy75Dwx+DCnMOEUv2OKCiIodH9vrlJYVPmBp1EFlOSuxuGCwOZTzy1DgLQjIL5en4sdUZGc0z87/3UAMD7NyvOXWWxxG4CzSlsLohhWPJb1jMHg+LbkTg0cL1InBWPuymo+wgNzxzOUoo70XQIDAQAB",
+  "minimum_chrome_version": "116",
+  "permissions": ["alarms", "notifications", "offscreen", "power", "storage"],
+  "background": { "service_worker": "bg.js" },
+  "externally_connectable": {
+    "matches": [
+      "http://localhost/*",
+      "http://127.0.0.1/*",
+      "https://lejiyo09.github.io/*"
+    ]
+  },
+  "action": { "default_title": "MOMENT 열기", "default_icon": { "16": "icons/icon-16.png", "48": "icons/icon-48.png" } },
+  "icons": { "16": "icons/icon-16.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" }
+}

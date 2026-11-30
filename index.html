@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>MOMENT</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- 1. 대기 화면: 완전한 검은색. 클릭/터치/키 입력으로 메뉴 호출 -->
+  <div id="idle" data-i18n-aria="a11y.idle">
+    <div id="idle-clock" hidden></div>
+  </div>
+
+  <!-- 2. 메뉴 패널 -->
+  <main id="panel" aria-hidden="true">
+    <header class="topbar">
+      <span class="brand">MOMENT</span>
+      <span id="wake-badge" class="badge"></span>
+      <span id="ext-badge" class="badge on" data-i18n="badge.ext" hidden></span>
+      <button id="btn-sleep" class="icon-btn" data-i18n-aria="a11y.sleep">✕</button>
+    </header>
+
+    <div class="views">
+      <!-- 시계 -->
+      <section class="view" data-view="clock">
+        <div class="clock-time" id="clock-time">--:--</div>
+        <div class="clock-sec" id="clock-sec">--</div>
+        <div class="clock-date" id="clock-date"></div>
+        <div class="clock-next" id="clock-next"></div>
+      </section>
+
+      <!-- 알람 -->
+      <section class="view" data-view="alarm">
+        <form id="alarm-form" class="card" autocomplete="off">
+          <div class="form-title" id="alarm-form-title" data-i18n="alarm.editing" hidden></div>
+          <div class="row">
+            <input type="time" id="alarm-time" required value="07:00">
+            <input type="text" id="alarm-label" data-i18n-ph="alarm.labelPh" maxlength="30">
+          </div>
+          <div class="days" id="alarm-days"></div>
+          <div class="row opts">
+            <label class="field"><span data-i18n="alarm.sound"></span>
+              <span class="row tight">
+                <select id="alarm-sound" class="sound-select"></select>
+                <button type="button" class="icon-btn small" id="alarm-preview" data-i18n-aria="a11y.preview">▶</button>
+              </span>
+            </label>
+            <label class="field"><span data-i18n="alarm.ramp"></span>
+              <select id="alarm-ramp">
+                <option value="0" data-i18n="ramp.0"></option><option value="30" data-i18n="ramp.30"></option><option value="60" data-i18n="ramp.60"></option>
+              </select>
+            </label>
+          </div>
+          <div class="row end">
+            <span class="hint" data-i18n="alarm.onceHint"></span>
+            <span class="row tight">
+              <button type="button" class="btn" id="alarm-cancel" data-i18n="alarm.cancel" hidden></button>
+              <button type="submit" class="btn primary" id="alarm-submit" data-i18n="alarm.add"></button>
+            </span>
+          </div>
+        </form>
+        <ul id="alarm-list" class="list"></ul>
+        <p class="empty" id="alarm-empty" data-i18n="alarm.empty"></p>
+      </section>
+
+      <!-- 타이머 -->
+      <section class="view" data-view="timer">
+        <div class="big" id="timer-display">05:00</div>
+        <div class="progress"><div id="timer-bar"></div></div>
+        <div class="timer-set" id="timer-set">
+          <label><input type="number" id="t-h" min="0" max="23" value="0" inputmode="numeric"><span data-i18n="timer.h"></span></label>
+          <label><input type="number" id="t-m" min="0" max="59" value="5" inputmode="numeric"><span data-i18n="timer.m"></span></label>
+          <label><input type="number" id="t-s" min="0" max="59" value="0" inputmode="numeric"><span data-i18n="timer.s"></span></label>
+        </div>
+        <div class="presets" id="timer-presets"></div>
+        <div class="controls">
+          <button class="btn" id="timer-reset" data-i18n="btn.reset"></button>
+          <button class="btn primary" id="timer-toggle"></button>
+        </div>
+      </section>
+
+      <!-- 스톱워치 -->
+      <section class="view" data-view="stopwatch">
+        <div class="big mono" id="sw-display">00:00.00</div>
+        <div class="controls">
+          <button class="btn" id="sw-lap"></button>
+          <button class="btn primary" id="sw-toggle"></button>
+        </div>
+        <ol id="sw-laps" class="laps"></ol>
+      </section>
+
+      <!-- 설정 -->
+      <section class="view" data-view="settings">
+        <div class="card settings">
+          <div class="set">
+            <span><span data-i18n="set.ext"></span><small id="ext-status"></small></span>
+          </div>
+          <label class="set">
+            <span><span data-i18n="set.keepAwake"></span><small data-i18n="set.keepAwakeHint"></small></span>
+            <input type="checkbox" id="set-keepawake" class="switch">
+          </label>
+          <label class="set">
+            <span data-i18n="set.idle"></span>
+            <select id="set-idle"></select>
+          </label>
+          <label class="set">
+            <span><span data-i18n="set.wake"></span><small id="wake-status"></small></span>
+            <input type="checkbox" id="set-wake" class="switch">
+          </label>
+          <label class="set">
+            <span><span data-i18n="set.idleClock"></span><small data-i18n="set.idleClockHint"></small></span>
+            <input type="checkbox" id="set-idleclock" class="switch">
+          </label>
+          <label class="set">
+            <span data-i18n="set.timerSound"></span>
+            <span class="row tight">
+              <select id="set-timersound" class="sound-select"></select>
+              <button type="button" class="icon-btn small" id="timer-preview" data-i18n-aria="a11y.preview">▶</button>
+            </span>
+          </label>
+          <label class="set">
+            <span data-i18n="set.volume"></span>
+            <input type="range" id="set-volume" min="0" max="1" step="0.05">
+          </label>
+          <label class="set">
+            <span data-i18n="set.snooze"></span>
+            <select id="set-snooze"><option value="5"></option><option value="10"></option><option value="15"></option></select>
+          </label>
+          <label class="set">
+            <span data-i18n="set.lang"></span>
+            <select id="set-lang"><option value="auto" data-i18n="lang.auto"></option><option value="ko">한국어</option><option value="en">English</option></select>
+          </label>
+          <div class="set">
+            <span><span data-i18n="set.sound"></span><small id="sound-status"></small></span>
+            <button class="btn" id="btn-test" data-i18n="btn.play"></button>
+          </div>
+          <div class="set">
+            <span><span data-i18n="set.notif"></span><small id="notif-status"></small></span>
+            <button class="btn" id="btn-notif" data-i18n="btn.request"></button>
+          </div>
+          <div class="set">
+            <span data-i18n="set.fs"></span>
+            <button class="btn" id="btn-fs" data-i18n="btn.toggle"></button>
+          </div>
+        </div>
+        <div class="card notice">
+          <b data-i18n="notice.title"></b>
+          <ul data-i18n-list="notice.list"></ul>
+        </div>
+        <div class="card notice">
+          <b data-i18n="keys.title"></b>
+          <ul data-i18n-list="keys.list"></ul>
+        </div>
+        <p class="ver" id="ver"></p>
+      </section>
+    </div>
+
+    <nav class="tabs" id="tabs">
+      <button data-tab="clock" data-i18n="tab.clock"></button>
+      <button data-tab="alarm" data-i18n="tab.alarm"></button>
+      <button data-tab="timer" data-i18n="tab.timer"></button>
+      <button data-tab="stopwatch" data-i18n="tab.stopwatch"></button>
+      <button data-tab="settings" data-i18n="tab.settings"></button>
+    </nav>
+  </main>
+
+  <!-- 3. 울림 화면 -->
+  <div id="ring" hidden role="alertdialog" aria-labelledby="ring-title">
+    <div class="ring-pulse"></div>
+    <div class="ring-kind" id="ring-kind"></div>
+    <div class="ring-title" id="ring-title"></div>
+    <div class="ring-sub" id="ring-sub"></div>
+    <div class="ring-blocked" id="ring-blocked" data-i18n="ring.clickForSound" hidden></div>
+    <div class="ring-actions">
+      <button class="btn" id="ring-snooze"></button>
+      <button class="btn primary" id="ring-stop" data-i18n="ring.stop"></button>
+    </div>
+  </div>
+
+  <div id="toast" hidden><span id="toast-msg"></span><button id="toast-action" hidden></button></div>
+
+  <script src="i18n.js"></script>
+  <script src="sounds.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
