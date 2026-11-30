@@ -117,6 +117,17 @@
             <input type="checkbox" id="set-idleclock" class="switch">
           </label>
           <label class="set">
+            <span><span data-i18n="set.ringStyle"></span><small data-i18n="set.ringStyleHint"></small></span>
+            <span class="row tight">
+              <select id="set-ringstyle">
+                <option value="flash" data-i18n="ringStyle.flash"></option>
+                <option value="steady" data-i18n="ringStyle.steady"></option>
+                <option value="dark" data-i18n="ringStyle.dark"></option>
+              </select>
+              <button type="button" class="btn" id="ringstyle-preview" data-i18n="btn.preview"></button>
+            </span>
+          </label>
+          <label class="set">
             <span data-i18n="set.timerSound"></span>
             <span class="row tight">
               <select id="set-timersound" class="sound-select"></select>

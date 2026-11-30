@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const VERSION = '1.1.0';
+const VERSION = '1.2.0';
 const KEY = 'moment.v1';
 const EXT_ID = 'jkebkencnhabpmagokehkmooehgdjhla'; // extension/manifest.json의 key로 고정된 ID
 const $ = (s) => document.querySelector(s);
@@ -17,7 +17,7 @@ const MISSED_MAX = 60 * 60 * 1000;    // 1시간 넘게 지난 알람은 울리�
 
 /* ================= 저장소 ================= */
 const defaults = () => ({
-  settings: { idleSec: 10, wakeLock: true, idleClock: false, volume: 0.8, ringMin: 10, snoozeMin: 5, timerSound: 'chime', lang: 'auto', keepAwake: true },
+  settings: { idleSec: 10, wakeLock: true, idleClock: false, volume: 0.8, ringMin: 10, snoozeMin: 5, timerSound: 'chime', lang: 'auto', keepAwake: true, ringStyle: 'flash' },
   alarms: [],      // {id,h,m,days:[0-6],label,enabled,next,sound,ramp}
   snoozes: [],     // {id,at,title,label,sound,ramp}
   timer: { duration: 300000, endAt: null, remaining: null },
@@ -222,11 +222,13 @@ const Ring = {
     $('#ring-sub').textContent = info.sub || '';
     $('#ring-snooze').hidden = info.kind === 'timer';
     $('#ring-snooze').textContent = t('ring.snoozeBtn', { n: S.settings.snoozeMin });
+    const style = S.settings.ringStyle === 'flash' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'steady' : S.settings.ringStyle;
+    $('#ring').className = `style-${style}`;   // flash: 흰색 깜빡임 · steady: 계속 흰색 · dark: 어두운 화면
     $('#ring').hidden = false;
     document.body.classList.add('awake');
     clearTimeout(idleTimer);
     document.title = `⏰ ${info.title} — MOMENT`;
-    if (!info.external) this.playLocal();
+    if (!info.external && !info.preview) this.playLocal();
     this.autoStop = setTimeout(() => this.stop(), S.settings.ringMin * 60000);
   },
   // 앱에서 소리를 낸다. 자동재생이 막혔으면 → 도우미에게 대신 재생 요청, 없으면 클릭 안내
@@ -249,6 +251,7 @@ const Ring = {
   },
   stop() {
     const a = this.active; if (!a) return;
+    if (a.preview) return this.finish();
     Bridge.post({ type: 'stop', key: a.key || 'local' });   // 도우미 쪽 소리·알림도 함께 정지
     this.finish();
   },
@@ -256,8 +259,15 @@ const Ring = {
     this.queue = this.queue.filter((q) => q.key !== key);
     if (this.active && this.active.key === key) this.finish();
   },
+  // 설정의 "미리 보기": 소리 없이 화면만 표시
+  preview() {
+    if (this.active) return;
+    const d = new Date();
+    this.show({ kind: 'alarm', title: hm(d.getHours(), d.getMinutes()), sub: t('ring.preview'), preview: true });
+  },
   snooze() {
     const a = this.active; if (!a) return;
+    if (a.preview) return this.finish();
     const at = Date.now() + S.settings.snoozeMin * 60000;
     S.snoozes.push({ id: uid(), at, title: a.title, label: a.label || '', sound: a.sound, ramp: a.ramp });
     save(); toast(t('toast.snoozed', { n: S.settings.snoozeMin }));
@@ -620,6 +630,9 @@ function bind() {
   $('#set-volume').onchange = () => save();
   $('#set-snooze').onchange = (e) => { S.settings.snoozeMin = +e.target.value; save(); };
   $('#set-timersound').onchange = (e) => { S.settings.timerSound = e.target.value; save(); };
+  $('#set-ringstyle').value = S.settings.ringStyle;
+  $('#set-ringstyle').onchange = (e) => { S.settings.ringStyle = e.target.value; save(); };
+  $('#ringstyle-preview').onclick = () => Ring.preview();
   $('#timer-preview').onclick = () => Sound.preview($('#set-timersound').value);
   $('#set-lang').value = S.settings.lang;
   $('#set-lang').onchange = (e) => { S.settings.lang = e.target.value; save(); applyLang(); };
