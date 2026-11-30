@@ -30,8 +30,14 @@ alram/
 ## 설치 (크롬북)
 
 ### 1) 앱 배포 (GitHub Pages)
-저장소 **Settings → Pages → Build and deployment**에서 Source를 `Deploy from a branch`, Branch를 `main` / `/ (root)`로 지정하고 저장합니다. 1~2분 뒤 **https://lejiyo09.github.io/alram/** 에서 열립니다. 크롬에서 이 주소를 열고 주소창의 설치 아이콘으로 앱을 설치합니다.
-> 로컬 테스트: 크롬북 Linux 개발 환경에서 `python3 -m http.server 8080`을 실행한 뒤 `http://localhost:8080`을 엽니다.
+GitHub Pages가 `gh-pages` 브랜치로 켜져 있습니다. **https://lejiyo09.github.io/alram/** 을 크롬에서 열고 주소창의 설치 아이콘으로 앱을 설치합니다.
+
+코드를 고친 뒤에는 `main`에 올리고 `gh-pages`에도 같은 내용을 올려야 사이트에 반영됩니다. 이때 `sw.js`의 `CACHE` 버전도 올려야 합니다.
+```bash
+git push origin main
+git push origin main:gh-pages
+```
+(Settings → Pages에서 Branch를 `main`으로 바꾸면 두 번째 명령은 필요 없습니다.)
 
 ### 2) 도우미 허용 주소
 `extension/manifest.json`의 `externally_connectable.matches`에 `https://lejiyo09.github.io/*`가 이미 들어 있습니다. 다른 주소에 배포할 때만 이 목록에 추가하면 됩니다. 크롬 정책상 `https://*.github.io/*` 같은 와일드카드는 허용되지 않습니다.
