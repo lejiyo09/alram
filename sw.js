@@ -1,7 +1,7 @@
 /* MOMENT 서비스 워커 — 앱 셸 오프라인 캐시 + 알림 클릭 처리
  * 배포 시 파일을 바꾸면 CACHE 버전을 올려야 사용자 기기에 새 파일이 반영된다.
  */
-const CACHE = 'moment-v1.2.0';
+const CACHE = 'moment-v1.3.0';
 const ASSETS = [
   './', './index.html', './styles.css', './app.js', './i18n.js', './sounds.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png',

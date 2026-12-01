@@ -19,7 +19,7 @@ async function getState() {
   return {
     events: d.events || {}, fired: d.fired || [], handled: d.handled || [], ringing: d.ringing || null,
     queue: d.queue || [], snoozes: d.snoozes || [], appUrl: d.appUrl || null,
-    settings: { keepAwake: true, ringMin: 10, snoozeMin: 5, volume: 0.8, lang: 'ko', ...(d.settings || {}) },
+    settings: { keepAwake: true, raiseWindow: true, ringMin: 10, snoozeMin: 5, volume: 0.8, lang: 'ko', ...(d.settings || {}) },
   };
 }
 const put = (o) => chrome.storage.local.set(o);
@@ -80,7 +80,7 @@ async function onMsg(m, rec) {
       else await put({ queue: st.queue.filter((q) => q.event.key !== m.key) });
       break;
     case 'play': // 앱의 자동재생이 막혔을 때 대신 소리만 재생
-      await startRing(m.event, 0, { noNotify: true, noBroadcast: true });
+      await startRing(m.event, 0, { noNotify: true, noBroadcast: true, noRaise: true });
       break;
     case 'snoozeAck':
       await put({ snoozes: st.snoozes.filter((s) => !m.ids.includes(s.id)) });
@@ -158,6 +158,7 @@ async function startRing(e, late, opt = {}) {
   } catch (err) { console.warn('[moment] audio', err); }
   if (!opt.noNotify) showNotification(e, late, st.settings);
   if (!opt.noBroadcast) broadcast({ type: 'ring', event: e, late, external: true });
+  if (!opt.noRaise && st.settings.raiseWindow) await raiseApp();
   await chrome.alarms.create('autostop', { when: Date.now() + st.settings.ringMin * 60000 });
   chrome.power.requestKeepAwake('display');
 }
@@ -170,6 +171,7 @@ async function stopRing() {
   await chrome.alarms.clear('autostop');
   const next = st.queue.shift();
   await put({ ringing: null, queue: st.queue });
+  if (!next) await restoreWindow();
   if (r) broadcast({ type: 'stopped', key: r.event.key });
   if (next) await startRing(next.event, next.late, next.opt);
   else await applyPower(st.events, st.settings, false);
@@ -222,11 +224,40 @@ async function openApp() {
   if (appUrl) await chrome.tabs.create({ url: appUrl });
 }
 
+/* ---------- 울릴 때 MOMENT 창을 앞으로 (전체 화면) ---------- */
+// 앱 창이 열려 있으면 그 창을 앞으로 꺼내 전체 화면으로, 닫혀 있으면 새 창으로 연다.
+// 앱이 보이게 되면 앱이 흰색 깜빡임 등 울림 화면을 띄운다(소리는 도우미가 계속 재생).
+async function raiseApp() {
+  const tab = [...ports].map((r) => r.port.sender?.tab).find(Boolean);
+  try {
+    if (tab) {
+      const w = await chrome.windows.get(tab.windowId);
+      const { raised } = await chrome.storage.local.get('raised');
+      if (!raised) await put({ raised: { windowId: w.id, prevState: w.state } });   // 끄면 원래 상태로 복원
+      await chrome.tabs.update(tab.id, { active: true });
+      await chrome.windows.update(w.id, { state: 'fullscreen', focused: true, drawAttention: true });
+      return;
+    }
+    const { appUrl } = await getState();
+    if (!appUrl) return;
+    // 새로 연 창은 끈 뒤에도 그대로 둔다 → 검은 화면 알람시계로 계속 사용
+    const w = await chrome.windows.create({ url: appUrl, type: 'popup', state: 'fullscreen', focused: true });
+    await put({ raised: { windowId: w.id, prevState: null } });
+  } catch (err) { console.warn('[moment] raise', err); }
+}
+async function restoreWindow() {
+  const { raised } = await chrome.storage.local.get('raised');
+  await put({ raised: null });
+  if (raised?.prevState && raised.prevState !== 'fullscreen') {
+    await chrome.windows.update(raised.windowId, { state: raised.prevState }).catch(() => {});
+  }
+}
+
 /* ---------- 크롬 시작 / 확장 설치·업데이트 ---------- */
 // 브라우저 재시작 시 chrome.alarms가 지워질 수 있으므로 저장된 일정으로 다시 예약하고,
 // 꺼져 있던 동안 지난 알람은 "놓친 알람"으로 울린다.
 async function restore() {
-  await put({ ringing: null, queue: [] });
+  await put({ ringing: null, queue: [], raised: null });
   const st = await getState();
   const now = Date.now();
   for (const key of Object.keys(st.events)) if (st.events[key].at <= now) await fire(key);

@@ -6,7 +6,7 @@
  */
 'use strict';
 
-const VERSION = '1.2.0';
+const VERSION = '1.3.0';
 const KEY = 'moment.v1';
 const EXT_ID = 'jkebkencnhabpmagokehkmooehgdjhla'; // extension/manifest.json의 key로 고정된 ID
 const $ = (s) => document.querySelector(s);
@@ -17,7 +17,7 @@ const MISSED_MAX = 60 * 60 * 1000;    // 1시간 넘게 지난 알람은 울리�
 
 /* ================= 저장소 ================= */
 const defaults = () => ({
-  settings: { idleSec: 10, wakeLock: true, idleClock: false, volume: 0.8, ringMin: 10, snoozeMin: 5, timerSound: 'chime', lang: 'auto', keepAwake: true, ringStyle: 'flash' },
+  settings: { idleSec: 10, wakeLock: true, idleClock: false, volume: 0.8, ringMin: 10, snoozeMin: 5, timerSound: 'chime', lang: 'auto', keepAwake: true, ringStyle: 'flash', raiseWindow: true },
   alarms: [],      // {id,h,m,days:[0-6],label,enabled,next,sound,ramp}
   snoozes: [],     // {id,at,title,label,sound,ramp}
   timer: { duration: 300000, endAt: null, remaining: null },
@@ -158,7 +158,7 @@ const Bridge = {
   state() { this.post({ type: 'state', visible: document.visibilityState === 'visible' }); },
   sync() {
     if (!this.ok) return;
-    this.post({ type: 'sync', events: buildEvents(), settings: { keepAwake: S.settings.keepAwake, ringMin: S.settings.ringMin, snoozeMin: S.settings.snoozeMin, volume: S.settings.volume, lang: I18N.lang } });
+    this.post({ type: 'sync', events: buildEvents(), settings: { keepAwake: S.settings.keepAwake, raiseWindow: S.settings.raiseWindow, ringMin: S.settings.ringMin, snoozeMin: S.settings.snoozeMin, volume: S.settings.volume, lang: I18N.lang } });
   },
   onMsg(m) {
     switch (m.type) {
@@ -623,6 +623,8 @@ function bind() {
   $('#set-wake').onchange = (e) => { S.settings.wakeLock = e.target.checked; save(); Wake.apply(); };
   $('#set-keepawake').checked = S.settings.keepAwake;
   $('#set-keepawake').onchange = (e) => { S.settings.keepAwake = e.target.checked; save(); };
+  $('#set-raise').checked = S.settings.raiseWindow;
+  $('#set-raise').onchange = (e) => { S.settings.raiseWindow = e.target.checked; save(); };
   $('#set-idleclock').checked = S.settings.idleClock;
   $('#set-idleclock').onchange = (e) => { S.settings.idleClock = e.target.checked; save(); idleClockPos = -1; };
   $('#set-volume').value = S.settings.volume;
